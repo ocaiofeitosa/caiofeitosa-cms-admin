@@ -24,7 +24,7 @@ function NavGroup({
     <li className="border-b border-dashed border-ink/15 pb-2">
       <div
         className={`flex items-center rounded-2xl transition-colors ${
-          inGroup ? "bg-ink/[0.07]" : "hover:bg-ink/[0.05]"
+          inGroup ? "bg-ink/[0.07]" : "hover:bg-ink/5"
         }`}
       >
         <Link
@@ -49,7 +49,7 @@ function NavGroup({
       </div>
 
       {open && (
-        <ul className="relative ml-[21px] mt-1">
+        <ul className="relative ml-5.25 mt-1">
           {item.children.map((child, i) => {
             const active = pathname === child.href;
             const last = i === item.children.length - 1;
@@ -57,12 +57,12 @@ function NavGroup({
               <li key={child.href} className="relative pl-6">
                 <span
                   aria-hidden
-                  className="absolute left-0 top-0 h-[22px] w-5 rounded-bl-xl border-b border-l border-ink/20"
+                  className="absolute left-0 top-0 h-5.5 w-5 rounded-bl-xl border-b border-l border-ink/20"
                 />
                 {!last && (
                   <span
                     aria-hidden
-                    className="absolute left-0 top-[22px] bottom-0 border-l border-ink/20"
+                    className="absolute left-0 top-5.5 bottom-0 border-l border-ink/20"
                   />
                 )}
                 <Link
