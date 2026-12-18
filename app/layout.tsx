@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Inter, Roboto } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/auth-provider";
 
-const roboto = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
+const visuelt = localFont({
+  src: [
+    { path: "./fonts/VisueltPro-Light.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/VisueltPro-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/VisueltPro-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/VisueltPro-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-visuelt",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${roboto.variable} ${inter.variable} h-full antialiased`}
+      className={`${visuelt.variable} h-full antialiased`}
     >
       <body className="min-h-screen bg-ink/5 text-ink">
         <AuthProvider>{children}</AuthProvider>
