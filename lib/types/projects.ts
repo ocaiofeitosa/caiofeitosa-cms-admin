@@ -16,3 +16,13 @@ export interface Project {
   tools: string[];
   category: ProjectCategory;
 }
+
+export interface PostProject {
+  title: string;
+  description: string;
+  categoryId: number;
+  thumbnail: string;
+  images: string[];
+  platform: string;
+  tools: string[];
+}
