@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Roboto } from "next/font/google";
 import "./globals.css";
-import SidebarCMS from "@/components/layout/sidebar";
 import { AuthProvider } from "@/components/providers/auth-provider";
 
 const roboto = Roboto({
@@ -34,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       className={`${roboto.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-screen flex bg-ink/5 text-ink">
+      <body className="min-h-screen bg-ink/5 text-ink">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
