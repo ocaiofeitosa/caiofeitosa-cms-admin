@@ -28,15 +28,19 @@ export default function LoginPage() {
   }, [router, state.status]);
 
   async function userLogin(e: React.SubmitEvent) {
+    e.preventDefault();
     try {
-      e.preventDefault();
-      setFormState({ ...formState, submitting: true });
+      setFormState((i) => ({ ...i, error: null, submitting: true }));
 
       await login(formState.email, formState.password);
-      router.replace("/");
     } catch (e) {
       if (e instanceof ApiError) {
-        setFormState({ ...formState, error: e.message });
+        setFormState((i) => ({ ...i, error: e.message }));
+      } else {
+        setFormState((i) => ({
+          ...i,
+          error: "Não foi possível entrar. Tente novamente.",
+        }));
       }
     } finally {
       setFormState((i) => ({ ...i, submitting: false }));
@@ -53,7 +57,7 @@ export default function LoginPage() {
           </p>
         </header>
 
-        <form onSubmit={userLogin} className="flex flex-col gap-4" noValidate>
+        <form onSubmit={userLogin} className="flex flex-col gap-4">
           {formState.error && (
             <div
               role="alert"
@@ -80,7 +84,7 @@ export default function LoginPage() {
               className="w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45"
               value={formState.email}
               onChange={(e) =>
-                setFormState({ ...formState, email: e.target.value })
+                setFormState((i) => ({ ...i, email: e.target.value }))
               }
             />
           </label>
@@ -97,7 +101,7 @@ export default function LoginPage() {
               className="w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45"
               value={formState.password}
               onChange={(e) =>
-                setFormState({ ...formState, password: e.target.value })
+                setFormState((i) => ({ ...i, password: e.target.value }))
               }
             />
           </label>
