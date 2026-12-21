@@ -2,5 +2,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: "ADMIN";
+  role: Role;
 }
+
+export type Role = "ADMIN" | "VIEWER";
