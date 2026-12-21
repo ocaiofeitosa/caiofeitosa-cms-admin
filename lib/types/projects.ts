@@ -17,6 +17,7 @@ export interface Project {
   category: ProjectCategory;
 }
 
+/** interface de projeto no método de "POST" /projects */
 export interface PostProject {
   title: string;
   description: string;
