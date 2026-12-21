@@ -13,6 +13,7 @@ type AuthContextValue = {
   state: AuthState;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
 };
 
 type AuthState =
@@ -38,9 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setState({
           status: "authenticated",
-          user: {
-            ...data,
-          },
+          user: data,
         });
       } catch (error) {
         if (abortController.signal.aborted) return;
@@ -54,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function login(email: string, password: string) {
-    await apiFetch<{ user: User }>("/login", {
+    await apiFetch("/login", {
       method: "POST",
       body: {
         email,
@@ -68,14 +67,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "authenticated", user: me });
   }
 
+  async function register(name: string, email: string, password: string) {
+    await apiFetch("/register", {
+      method: "POST",
+      body: {
+        name,
+        email,
+        password,
+      },
+    });
+    await login(email, password);
+  }
+
   async function logout() {
     await apiFetch("/logout", {
-      method: "DELETE",
+      method: "POST",
     });
     setState({ status: "unauthenticated" });
   }
   return (
-    <AuthContext.Provider value={{ state, login, logout }}>
+    <AuthContext.Provider value={{ state, login, logout, register }}>
       {children}
     </AuthContext.Provider>
   );
