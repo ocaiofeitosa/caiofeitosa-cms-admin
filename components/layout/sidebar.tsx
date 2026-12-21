@@ -7,6 +7,7 @@ import Image from "next/image";
 import { ChevronDown, LogOut } from "lucide-react";
 import { NAV_LINK, type NavLinksProps } from "@/lib/nav-links";
 import Logo from "@/public/logo-cf-espiral.svg";
+import { useAuth } from "../providers/auth-provider";
 
 function NavGroup({
   item,
@@ -86,6 +87,7 @@ function NavGroup({
 
 export default function SidebarCMS() {
   const pathname = usePathname();
+  const { logout } = useAuth();
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col justify-between bg-surface font-display p-4 rounded-r-3xl">
@@ -113,7 +115,8 @@ export default function SidebarCMS() {
       <div className="border-t border-dashed border-ink/15 pt-3">
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink/[0.07]"
+          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink/[0.07] cursor-pointer"
+          onClick={logout}
         >
           <LogOut size={18} strokeWidth={1.75} />
           Logout

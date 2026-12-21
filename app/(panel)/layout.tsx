@@ -37,7 +37,7 @@ export default function PanelLayout({ children }: LayoutProps<"/">) {
     case "unauthenticated":
       return null;
     case "authenticated":
-      if (state.user.role !== "ADMIN") {
+      if (state.user.role !== "ADMIN" && state.user.role !== "VIEWER") {
         return (
           <div
             role="alert"
