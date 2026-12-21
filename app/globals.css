@@ -4,12 +4,16 @@
   --ink: #363636;
   --surface: #f9f9f9;
   --paper: #ffffff;
+  --danger: #a3433f;
+  --danger-soft: #fbf1f0;
 }
 
 @theme inline {
   --color-ink: var(--ink);
   --color-surface: var(--surface);
   --color-paper: var(--paper);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-background: var(--paper);
   --color-foreground: var(--ink);
 
