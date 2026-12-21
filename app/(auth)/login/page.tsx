@@ -3,6 +3,7 @@
 import { useAuth } from "@/components/providers/auth-provider";
 import { ApiError } from "@/lib/api/client";
 import { AlertCircle, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
@@ -61,7 +62,7 @@ export default function LoginPage() {
           {formState.error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-500"
+              className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
             >
               <AlertCircle
                 size={18}
@@ -126,6 +127,18 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        <div className="mt-6 flex flex-col gap-3 border-t border-dashed border-ink/15 pt-6">
+          <p className="text-center text-sm text-ink/45">
+            Ainda não tem uma conta?
+          </p>
+          <Link
+            href="/register"
+            className="flex w-full items-center justify-center rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:border-ink/25 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Criar conta
+          </Link>
+        </div>
       </section>
     </main>
   );
