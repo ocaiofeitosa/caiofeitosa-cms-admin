@@ -222,7 +222,9 @@ export default function AddProject() {
   const fieldErrors = formStatus.fieldErrors;
   const category =
     categoriesState.status === "done"
-      ? categoriesState.categories.find((c) => String(c.id) === project.categoryId)
+      ? categoriesState.categories.find(
+          (c) => String(c.id) === project.categoryId,
+        )
       : undefined;
 
   return (
