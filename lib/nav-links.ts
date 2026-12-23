@@ -17,12 +17,12 @@ export const NAV_LINK: NavLinksProps[] = [
     label: "Projetos",
     href: "/projects",
     icon: FolderKanban,
-    children: [{ label: "Adicionar projeto", href: "/projects/new" }],
+    children: [{ label: "Adicionar projeto", href: "/projects/add" }],
   },
   {
     label: "Categorias",
     href: "/categories",
     icon: Tags,
-    children: [{ label: "Adicionar categoria", href: "/categories/new" }],
+    children: [{ label: "Adicionar categoria", href: "/categories/add" }],
   },
 ];
