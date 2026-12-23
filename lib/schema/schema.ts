@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ImageFileSchema = z
+export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+export const ImageFileSchema = z
   .file({ error: "Esse campo é obrigatório" })
   .mime(ACCEPTED_IMAGE_TYPES, {
-    error: "Apenas JPEG, PNG e WEBP são suportados",
+    error: "Apenas arquivos do tipo JPEG, PNG e WEBP são suportados",
   })
   .max(MAX_IMAGE_SIZE_BYTES, { error: "O tamanho máximo do arquivo é de 5MB" });
 
@@ -13,7 +14,7 @@ export const RegisterSchema = z.object({
   name: z
     .string({ error: "Nome é um campo obrigatório" })
     .trim()
-    .min(3, { error: "O campo deve conter pelo menos 3 caracteres" })
+    .min(3, { error: "O nome deve conter pelo menos 3 caracteres" })
     .max(50, { error: "O nome deve conter no máximo 50 caracteres" }),
   email: z
     .string({ error: "O e-mail é um campo obrigatório" })
