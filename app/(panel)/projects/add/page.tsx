@@ -9,8 +9,7 @@ import {
   type ProjectFormValues,
 } from "@/lib/schema/schema";
 import ImagePreview from "@/components/input/image-preview";
-
-const CATEGORIES = [{ id: "1", name: "Teste" }];
+import { useCategories } from "@/lib/hooks/use-categories";
 
 const FIELD_CLASS =
   "w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45";
@@ -119,6 +118,8 @@ export default function AddProject() {
     fieldErrors: {},
   });
 
+  const categoriesState = useCategories();
+
   function handleChange(
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
@@ -219,7 +220,10 @@ export default function AddProject() {
   }
 
   const fieldErrors = formStatus.fieldErrors;
-  const category = CATEGORIES.find((c) => c.id === project.categoryId);
+  const category =
+    categoriesState.status === "done"
+      ? categoriesState.categories.find((c) => String(c.id) === project.categoryId)
+      : undefined;
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
@@ -298,16 +302,24 @@ export default function AddProject() {
                   {...errorProps("categoryId", fieldErrors.categoryId)}
                   className={`${FIELD_CLASS} cursor-pointer`}
                   value={project.categoryId}
+                  disabled={categoriesState.status !== "done"}
                   onChange={handleChange}
                 >
                   <option value="" disabled>
-                    Selecione uma categoria
+                    {categoriesState.status === "loading"
+                      ? categoriesState.message
+                      : categoriesState.status === "empty"
+                        ? "Nenhuma categoria disponível"
+                        : categoriesState.status === "error"
+                          ? "Erro ao carregar categorias"
+                          : "Selecione uma categoria"}
                   </option>
-                  {CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {categoriesState.status === "done" &&
+                    categoriesState.categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
                 </select>
                 <FieldError
                   id="categoryId-error"
@@ -499,7 +511,7 @@ export default function AddProject() {
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink/35">
                   <span className={category ? "text-ink/70" : ""}>
-                    {category?.name ?? "Categoria"}
+                    {category?.title ?? "Categoria"}
                   </span>
                   <span aria-hidden>·</span>
                   <span className={project.platform ? "text-ink/70" : ""}>

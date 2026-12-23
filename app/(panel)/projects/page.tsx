@@ -87,7 +87,11 @@ export default function Projects() {
           role="alert"
           className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
         >
-          <AlertCircle size={18} strokeWidth={1.75} className="mt-px shrink-0" />
+          <AlertCircle
+            size={18}
+            strokeWidth={1.75}
+            className="mt-px shrink-0"
+          />
           <span>{state.error.message}</span>
         </div>
       )}
