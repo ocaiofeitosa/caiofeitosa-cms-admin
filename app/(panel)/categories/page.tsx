@@ -1,50 +1,10 @@
 "use client";
 
-import { getCategories } from "@/lib/api/categories";
-import type { Category } from "@/lib/types/category";
+import { useCategories } from "@/lib/hooks/use-categories";
 import { AlertCircle, Loader2, Tags } from "lucide-react";
-import { useEffect, useState } from "react";
-
-type ViewState =
-  | { status: "loading"; message: string }
-  | { status: "done"; categories: Category[] }
-  | { status: "error"; error: Error }
-  | {
-      status: "empty";
-      message: string;
-    };
 
 export default function Categories() {
-  const [state, setState] = useState<ViewState>({
-    status: "loading",
-    message: "Carregando categorias...",
-  });
-
-  useEffect(() => {
-    const abortController = new AbortController();
-    async function fetchData() {
-      try {
-        const data = await getCategories({
-          signal: abortController.signal,
-        });
-        if (data.length < 1)
-          return setState({
-            status: "empty",
-            message:
-              "Busca finalizada! Não há categorias a serem exibidas! Por favor, tente novamente mais tarde.",
-          });
-        setState({ status: "done", categories: data });
-      } catch (e) {
-        if (abortController.signal.aborted) return;
-        setState({
-          status: "error",
-          error: e instanceof Error ? e : new Error("Erro inesperado"),
-        });
-      }
-    }
-    fetchData();
-    return () => abortController.abort();
-  }, []);
+  const state = useCategories();
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
@@ -77,7 +37,11 @@ export default function Categories() {
           role="alert"
           className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
         >
-          <AlertCircle size={18} strokeWidth={1.75} className="mt-px shrink-0" />
+          <AlertCircle
+            size={18}
+            strokeWidth={1.75}
+            className="mt-px shrink-0"
+          />
           <span>{state.error.message}</span>
         </div>
       )}
