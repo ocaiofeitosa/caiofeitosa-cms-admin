@@ -1,9 +1,84 @@
 "use client";
 
-import Image from "next/image";
+import { AlertCircle, ImagePlus, Images, Loader2, X } from "lucide-react";
 import { useState } from "react";
 import ToolsInput from "@/components/input/tools-input";
-import { ImageFileSchema, type ProjectFormValues } from "@/lib/schema/schema";
+import {
+  ACCEPTED_IMAGE_TYPES,
+  ImageFileSchema,
+  type ProjectFormValues,
+} from "@/lib/schema/schema";
+import ImagePreview from "@/components/input/image-preview";
+
+const CATEGORIES = [{ id: "1", name: "Teste" }];
+
+const FIELD_CLASS =
+  "w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45";
+const LABEL_CLASS = "flex flex-col gap-1.5";
+const LABEL_TEXT_CLASS = "text-xs font-medium text-ink/70";
+const CARD_CLASS =
+  "rounded-[28px] bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]";
+const REMOVE_BUTTON_CLASS =
+  "absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-full bg-paper/90 text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.12)] backdrop-blur transition-colors hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger focus-visible:outline-none";
+const SEGMENT_CLASS =
+  "flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-ink/55 transition-colors hover:text-ink has-checked:bg-ink has-checked:text-paper has-checked:hover:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink";
+
+function errorProps(id: string, errors?: string[]) {
+  const invalid = !!errors?.length;
+  return {
+    "aria-invalid": invalid,
+    "aria-describedby": invalid ? `${id}-error` : undefined,
+  };
+}
+
+function FieldError({ id, errors }: { id: string; errors?: string[] }) {
+  if (!errors || errors.length === 0) return null;
+  return (
+    <div
+      id={id}
+      role="alert"
+      className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-2.5 text-xs font-medium text-danger"
+    >
+      <AlertCircle size={14} strokeWidth={1.75} className="mt-px shrink-0" />
+      <div className="flex flex-col gap-0.5">
+        {errors.map((message, index) => (
+          <span key={`${index}-${message}`}>{message}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Dropzone({
+  icon: Icon,
+  title,
+  hint,
+  invalid,
+  children,
+}: {
+  icon: typeof ImagePlus;
+  title: string;
+  hint: string;
+  invalid: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed bg-surface px-4 py-4 transition-colors hover:border-ink/30 hover:bg-ink/4 has-focus-visible:border-ink/40 ${
+        invalid ? "border-danger/40" : "border-ink/15"
+      }`}
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-paper text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+        <Icon size={18} strokeWidth={1.75} />
+      </span>
+      <span className="flex flex-col">
+        <span className="text-sm font-medium text-ink">{title}</span>
+        <span className="text-xs text-ink/45">{hint}</span>
+      </span>
+      {children}
+    </label>
+  );
+}
 
 type FormValues = Omit<ProjectFormValues, "thumbnail"> & {
   thumbnail: File | null;
@@ -38,7 +113,7 @@ export default function AddProject() {
     images: [],
   });
 
-  const [state, setStates] = useState<FormStatus>({
+  const [formStatus, setFormStatus] = useState<FormStatus>({
     error: null,
     submitting: false,
     fieldErrors: {},
@@ -62,7 +137,7 @@ export default function AddProject() {
     if (!file) return;
     const parseThumbnail = ImageFileSchema.safeParse(file);
     if (!parseThumbnail.success) {
-      setStates((prev) => ({
+      setFormStatus((prev) => ({
         ...prev,
         fieldErrors: {
           ...prev.fieldErrors,
@@ -76,7 +151,7 @@ export default function AddProject() {
     }
     const parsedFile = parseThumbnail.data;
     setProject((prev) => ({ ...prev, thumbnail: parsedFile }));
-    setStates((prev) => ({
+    setFormStatus((prev) => ({
       ...prev,
       fieldErrors: { ...prev.fieldErrors, thumbnail: undefined },
     }));
@@ -116,7 +191,7 @@ export default function AddProject() {
       errors.push("O limite máximo de imagens é 5");
     }
 
-    setStates((prev) => ({
+    setFormStatus((prev) => ({
       ...prev,
       fieldErrors: {
         ...prev.fieldErrors,
@@ -132,114 +207,364 @@ export default function AddProject() {
     e.target.value = "";
   }
 
+  function handleRemoveImage(file: File) {
+    setProject((prev) => ({
+      ...prev,
+      images: prev.images.filter((item) => item !== file),
+    }));
+    setFormStatus((prev) => ({
+      ...prev,
+      fieldErrors: { ...prev.fieldErrors, images: undefined },
+    }));
+  }
+
+  const fieldErrors = formStatus.fieldErrors;
+  const category = CATEGORIES.find((c) => c.id === project.categoryId);
+
   return (
-    <section>
-      <div>
-        <form noValidate className="flex flex-col gap-5">
-          <label htmlFor="title">
-            Titulo
-            <input
-              type="text"
-              name="title"
-              id="title"
-              required
-              value={project.title}
-              onChange={handleChange}
-            />
-          </label>
-          <label htmlFor="description">
-            Descricao
-            <textarea
-              name="description"
-              id="description"
-              required
-              value={project.description}
-              onChange={handleChange}
-            />
-          </label>
-          <select
-            name="categoryId"
-            id="categoryId"
-            required
-            value={project.categoryId}
-            onChange={handleChange}
-          >
-            <option value="1">Teste</option>
-          </select>
-          <label htmlFor="thumbnail">
-            Imagem destaque
-            <input
-              type="file"
-              id="thumbnail"
-              required
-              max={1}
-              onChange={handleThumbnail}
-            />
-          </label>
-          <fieldset>
-            <label htmlFor="published">
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Novo projeto</h1>
+        <p className="mt-1 text-sm text-ink/45">
+          Preencha os dados e acompanhe o resultado em tempo real.
+        </p>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className={`${CARD_CLASS} p-6 sm:p-8`}>
+          <form noValidate className="flex flex-col gap-5">
+            {formStatus.error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
+              >
+                <AlertCircle
+                  size={18}
+                  strokeWidth={1.75}
+                  className="mt-px shrink-0"
+                />
+                <span>{formStatus.error}</span>
+              </div>
+            )}
+
+            <div className={LABEL_CLASS}>
+              <label htmlFor="title" className={LABEL_TEXT_CLASS}>
+                Título
+              </label>
               <input
-                type="radio"
-                name="published"
-                id="published"
-                value={"true"}
-                checked={project.published}
-                onChange={handlePublishedChange}
+                type="text"
+                name="title"
+                id="title"
+                required
+                placeholder="Ex.: Plataforma de agendamentos"
+                {...errorProps("title", fieldErrors.title)}
+                className={FIELD_CLASS}
+                value={project.title}
+                onChange={handleChange}
               />
-              Publicar
-            </label>
-            <label htmlFor="draft">
-              <input
-                type="radio"
-                name="published"
-                id="draft"
-                value={"false"}
-                checked={!project.published}
-                onChange={handlePublishedChange}
+              <FieldError id="title-error" errors={fieldErrors.title} />
+            </div>
+
+            <div className={LABEL_CLASS}>
+              <label htmlFor="description" className={LABEL_TEXT_CLASS}>
+                Descrição
+              </label>
+              <textarea
+                name="description"
+                id="description"
+                required
+                rows={5}
+                placeholder="Conte o que é o projeto, o problema e o resultado"
+                {...errorProps("description", fieldErrors.description)}
+                className="w-full resize-none rounded-3xl border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40"
+                value={project.description}
+                onChange={handleChange}
               />
-              Manter como rascunho
-            </label>
-          </fieldset>
-          <label htmlFor="images">
-            Imagens adicionais
-            <input
-              type="file"
-              id="images"
-              required
-              max={5}
-              multiple
-              onChange={handleImages}
-            />
-          </label>
-          <label htmlFor="platform">
-            Plataforma
-            <input
-              type="text"
-              name="platform"
-              id="platform"
-              required
-              value={project.platform}
-              onChange={handleChange}
-            />
-          </label>
-          <label htmlFor="tools">Ferramentas</label>
-          <ToolsInput
-            id="tools"
-            onChange={(tools) => setProject((prev) => ({ ...prev, tools }))}
-            value={project.tools}
-          />
-        </form>
-      </div>
-      <div aria-label="project-preview">
-        {project.images.length > 0 && (
-          <ul>
-            {project.images.map((image, index) => (
-              <li key={index}>
-                <Image src={image.webkitRelativePath} alt={image.name} />
-              </li>
-            ))}
-          </ul>
-        )}
+              <FieldError
+                id="description-error"
+                errors={fieldErrors.description}
+              />
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className={LABEL_CLASS}>
+                <label htmlFor="categoryId" className={LABEL_TEXT_CLASS}>
+                  Categoria
+                </label>
+                <select
+                  name="categoryId"
+                  id="categoryId"
+                  required
+                  {...errorProps("categoryId", fieldErrors.categoryId)}
+                  className={`${FIELD_CLASS} cursor-pointer`}
+                  value={project.categoryId}
+                  onChange={handleChange}
+                >
+                  <option value="" disabled>
+                    Selecione uma categoria
+                  </option>
+                  {CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <FieldError
+                  id="categoryId-error"
+                  errors={fieldErrors.categoryId}
+                />
+              </div>
+
+              <div className={LABEL_CLASS}>
+                <label htmlFor="platform" className={LABEL_TEXT_CLASS}>
+                  Plataforma
+                </label>
+                <input
+                  type="text"
+                  name="platform"
+                  id="platform"
+                  required
+                  placeholder="Ex.: Web, iOS, Android"
+                  {...errorProps("platform", fieldErrors.platform)}
+                  className={FIELD_CLASS}
+                  value={project.platform}
+                  onChange={handleChange}
+                />
+                <FieldError id="platform-error" errors={fieldErrors.platform} />
+              </div>
+            </div>
+
+            <div className={LABEL_CLASS}>
+              <label htmlFor="tools" className={LABEL_TEXT_CLASS}>
+                Ferramentas
+              </label>
+              <ToolsInput
+                id="tools"
+                {...errorProps("tools", fieldErrors.tools)}
+                placeholder="Digite e pressione Enter"
+                onChange={(tools) => setProject((prev) => ({ ...prev, tools }))}
+                value={project.tools}
+              />
+              <FieldError id="tools-error" errors={fieldErrors.tools} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className={LABEL_TEXT_CLASS}>Imagem destaque</span>
+              <Dropzone
+                icon={ImagePlus}
+                title="Escolher imagem destaque"
+                hint="Uma imagem de capa para o projeto"
+                invalid={!!fieldErrors.thumbnail?.length}
+              >
+                <input
+                  type="file"
+                  id="thumbnail"
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                  className="sr-only"
+                  {...errorProps("thumbnail", fieldErrors.thumbnail)}
+                  onChange={handleThumbnail}
+                />
+              </Dropzone>
+              <FieldError id="thumbnail-error" errors={fieldErrors.thumbnail} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className={LABEL_TEXT_CLASS}>Imagens adicionais</span>
+              <Dropzone
+                icon={Images}
+                title="Adicionar imagens"
+                hint="Até 5 imagens para a galeria"
+                invalid={!!fieldErrors.images?.length}
+              >
+                <input
+                  type="file"
+                  id="images"
+                  accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                  multiple
+                  className="sr-only"
+                  {...errorProps("images", fieldErrors.images)}
+                  onChange={handleImages}
+                />
+              </Dropzone>
+              <FieldError id="images-error" errors={fieldErrors.images} />
+            </div>
+
+            <fieldset className="flex flex-col">
+              <legend className={`${LABEL_TEXT_CLASS} mb-1.5`}>
+                Visibilidade
+              </legend>
+              <div className="grid grid-cols-2 gap-1 rounded-full border border-ink/10 bg-surface p-1">
+                <label htmlFor="published" className={SEGMENT_CLASS}>
+                  <input
+                    type="radio"
+                    name="published"
+                    id="published"
+                    value={"true"}
+                    className="sr-only"
+                    checked={project.published}
+                    onChange={handlePublishedChange}
+                  />
+                  Publicar
+                </label>
+                <label htmlFor="draft" className={SEGMENT_CLASS}>
+                  <input
+                    type="radio"
+                    name="published"
+                    id="draft"
+                    value={"false"}
+                    className="sr-only"
+                    checked={!project.published}
+                    onChange={handlePublishedChange}
+                  />
+                  Manter como rascunho
+                </label>
+              </div>
+            </fieldset>
+
+            <div className="mt-2 border-t border-dashed border-ink/15 pt-6">
+              <button
+                type="submit"
+                disabled={formStatus.submitting}
+                aria-busy={formStatus.submitting}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:bg-ink/50"
+              >
+                {formStatus.submitting ? (
+                  <>
+                    <Loader2
+                      size={18}
+                      strokeWidth={1.75}
+                      className="animate-spin"
+                    />
+                    Salvando...
+                  </>
+                ) : (
+                  "Cadastrar projeto"
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <aside
+          aria-label="project-preview"
+          className="flex flex-col gap-3 lg:sticky lg:top-8"
+        >
+          <p className="px-2 text-xs font-medium tracking-wide text-ink/45 uppercase">
+            Pré-visualização
+          </p>
+          <article className={`${CARD_CLASS} overflow-hidden`}>
+            <div className="relative aspect-16/10 bg-surface">
+              {project.thumbnail !== null ? (
+                <>
+                  <ImagePreview
+                    file={project.thumbnail}
+                    alt="Pré-visualização da imagem de destaque"
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remover imagem destaque"
+                    className={REMOVE_BUTTON_CLASS}
+                    onClick={() =>
+                      setProject((prev) => ({ ...prev, thumbnail: null }))
+                    }
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                </>
+              ) : (
+                <div className="grid size-full place-items-center text-ink/25">
+                  <ImagePlus size={28} strokeWidth={1.5} />
+                </div>
+              )}
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-ink/70 backdrop-blur">
+                <span
+                  aria-hidden
+                  className={`size-1.5 rounded-full ${
+                    project.published ? "bg-emerald-500" : "bg-ink/30"
+                  }`}
+                />
+                {project.published ? "Publicado" : "Rascunho"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-4 p-5">
+              <div className="flex flex-col gap-1.5">
+                <h2
+                  className={`text-lg font-semibold tracking-tight wrap-break-word ${
+                    project.title ? "text-ink" : "text-ink/25"
+                  }`}
+                >
+                  {project.title || "Título do projeto"}
+                </h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ink/35">
+                  <span className={category ? "text-ink/70" : ""}>
+                    {category?.name ?? "Categoria"}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span className={project.platform ? "text-ink/70" : ""}>
+                    {project.platform || "Plataforma"}
+                  </span>
+                </div>
+              </div>
+
+              <p
+                className={`text-sm leading-relaxed wrap-break-word whitespace-pre-line ${
+                  project.description ? "text-ink/70" : "text-ink/25"
+                }`}
+              >
+                {project.description ||
+                  "A descrição do projeto aparecerá aqui."}
+              </p>
+
+              {project.tools.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {project.tools.map((tool) => (
+                    <li
+                      key={tool}
+                      className="rounded-lg border border-ink/10 bg-ink/4 px-2.5 py-1 text-xs font-medium text-ink/70"
+                    >
+                      {tool}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {project.images.length > 0 && (
+                <div className="flex flex-col gap-2 border-t border-dashed border-ink/15 pt-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink/70">Galeria</span>
+                    <span className="text-ink/45">
+                      {project.images.length} de 5
+                    </span>
+                  </div>
+                  <ul className="grid grid-cols-3 gap-2">
+                    {project.images.map((img) => (
+                      <li
+                        key={img.name + img.size + img.lastModified}
+                        className="relative aspect-square overflow-hidden rounded-2xl bg-surface"
+                      >
+                        <ImagePreview
+                          file={img}
+                          alt={`Pré-visualização de ${img.name}`}
+                          className="size-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Remover ${img.name}`}
+                          className={`${REMOVE_BUTTON_CLASS} top-1.5 right-1.5 size-6`}
+                          onClick={() => handleRemoveImage(img)}
+                        >
+                          <X aria-hidden className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </article>
+        </aside>
       </div>
     </section>
   );
