@@ -1,15 +1,24 @@
 "use client";
 
 import { AlertCircle, ImagePlus, Images, Loader2, X } from "lucide-react";
-import { useState } from "react";
+import React, { useState } from "react";
 import ToolsInput from "@/components/input/tools-input";
 import {
   ACCEPTED_IMAGE_TYPES,
   ImageFileSchema,
+  ProjectFormSchema,
   type ProjectFormValues,
-} from "@/lib/schema/schema";
+} from "@/lib/schema/projects.schema";
 import ImagePreview from "@/components/input/image-preview";
 import { useCategories } from "@/lib/hooks/use-categories";
+import { errorProps, FieldError } from "@/components/input/field-error";
+import { useAuth } from "@/components/providers/auth-provider";
+import { ReadOnlyNotice } from "@/components/ui/read-only-notice";
+import { ApiError } from "@/lib/api/client";
+import z from "zod";
+import { uploadFile } from "@/lib/api/uploads";
+import { postProjects } from "@/lib/api/projects";
+import { useRouter } from "next/navigation";
 
 const FIELD_CLASS =
   "w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45";
@@ -18,35 +27,9 @@ const LABEL_TEXT_CLASS = "text-xs font-medium text-ink/70";
 const CARD_CLASS =
   "rounded-[28px] bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)]";
 const REMOVE_BUTTON_CLASS =
-  "absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-full bg-paper/90 text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.12)] backdrop-blur transition-colors hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger focus-visible:outline-none";
+  "absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-full bg-paper/90 text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.12)] backdrop-blur transition-colors hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50";
 const SEGMENT_CLASS =
-  "flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-ink/55 transition-colors hover:text-ink has-checked:bg-ink has-checked:text-paper has-checked:hover:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink";
-
-function errorProps(id: string, errors?: string[]) {
-  const invalid = !!errors?.length;
-  return {
-    "aria-invalid": invalid,
-    "aria-describedby": invalid ? `${id}-error` : undefined,
-  };
-}
-
-function FieldError({ id, errors }: { id: string; errors?: string[] }) {
-  if (!errors || errors.length === 0) return null;
-  return (
-    <div
-      id={id}
-      role="alert"
-      className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-2.5 text-xs font-medium text-danger"
-    >
-      <AlertCircle size={14} strokeWidth={1.75} className="mt-px shrink-0" />
-      <div className="flex flex-col gap-0.5">
-        {errors.map((message, index) => (
-          <span key={`${index}-${message}`}>{message}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
+  "flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium text-ink/55 transition-colors hover:text-ink has-checked:bg-ink has-checked:text-paper has-checked:hover:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:text-ink/35 has-disabled:hover:text-ink/35 has-disabled:has-checked:bg-ink/50 has-disabled:has-checked:text-paper";
 
 function Dropzone({
   icon: Icon,
@@ -63,7 +46,7 @@ function Dropzone({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed bg-surface px-4 py-4 transition-colors hover:border-ink/30 hover:bg-ink/4 has-focus-visible:border-ink/40 ${
+      className={`flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed bg-surface px-4 py-4 transition-colors hover:border-ink/30 hover:bg-ink/4 has-focus-visible:border-ink/40 has-disabled:pointer-events-none has-disabled:opacity-50 ${
         invalid ? "border-danger/40" : "border-ink/15"
       }`}
     >
@@ -86,21 +69,23 @@ type FormValues = Omit<ProjectFormValues, "thumbnail"> & {
 type FormStatus = {
   error: string | null;
   submitting: boolean;
-  fieldErrors: Partial<
-    Record<
-      | "thumbnail"
-      | "title"
-      | "description"
-      | "categoryId"
-      | "platform"
-      | "tools"
-      | "images",
-      string[]
-    >
-  >;
+  fieldErrors: Partial<Record<keyof FormValues, string[]>>;
+};
+
+type CreateProjectPayload = {
+  title: string;
+  description: string;
+  categoryId: number;
+  platform: string;
+  tools: string[];
+  published: boolean;
+  thumbnail: string;
+  images: string[];
 };
 
 export default function AddProject() {
+  const router = useRouter();
+
   const [project, setProject] = useState<FormValues>({
     title: "",
     description: "",
@@ -119,6 +104,18 @@ export default function AddProject() {
   });
 
   const categoriesState = useCategories();
+  const { state } = useAuth();
+  const isViewer =
+    state.status === "authenticated" && state.user.role === "VIEWER";
+  const isLocked = isViewer || formStatus.submitting;
+
+  function clearErrors(field: keyof FormValues) {
+    setFormStatus((prev) => ({
+      ...prev,
+      error: null,
+      fieldErrors: { ...prev.fieldErrors, [field]: undefined },
+    }));
+  }
 
   function handleChange(
     e: React.ChangeEvent<
@@ -126,6 +123,7 @@ export default function AddProject() {
     >,
   ) {
     setProject((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    clearErrors(e.target.name as keyof FormValues);
   }
 
   function handlePublishedChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -152,10 +150,7 @@ export default function AddProject() {
     }
     const parsedFile = parseThumbnail.data;
     setProject((prev) => ({ ...prev, thumbnail: parsedFile }));
-    setFormStatus((prev) => ({
-      ...prev,
-      fieldErrors: { ...prev.fieldErrors, thumbnail: undefined },
-    }));
+    clearErrors("thumbnail");
     e.target.value = "";
   }
 
@@ -194,6 +189,7 @@ export default function AddProject() {
 
     setFormStatus((prev) => ({
       ...prev,
+      error: null,
       fieldErrors: {
         ...prev.fieldErrors,
         images: errors.length > 0 ? errors : undefined,
@@ -213,10 +209,7 @@ export default function AddProject() {
       ...prev,
       images: prev.images.filter((item) => item !== file),
     }));
-    setFormStatus((prev) => ({
-      ...prev,
-      fieldErrors: { ...prev.fieldErrors, images: undefined },
-    }));
+    clearErrors("images");
   }
 
   const fieldErrors = formStatus.fieldErrors;
@@ -227,8 +220,51 @@ export default function AddProject() {
         )
       : undefined;
 
+  async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isLocked) return;
+
+    const parsed = ProjectFormSchema.safeParse(project);
+    if (!parsed.success) {
+      setFormStatus({
+        error: null,
+        submitting: false,
+        fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      });
+      return;
+    }
+
+    setFormStatus({ error: null, submitting: true, fieldErrors: {} });
+    try {
+      const { thumbnail, images, categoryId, ...data } = parsed.data;
+      const [thumbnailUrl, ...imageUrls] = await Promise.all(
+        [thumbnail, ...images].map((file) => uploadFile(file)),
+      );
+      const payload: CreateProjectPayload = {
+        ...data,
+        categoryId: Number(categoryId),
+        thumbnail: thumbnailUrl,
+        images: imageUrls,
+      };
+      await postProjects(payload);
+      // Mantém o formulário bloqueado até a navegação terminar, evitando envio duplicado.
+      router.replace("/projects");
+    } catch (error) {
+      setFormStatus({
+        error:
+          error instanceof ApiError
+            ? error.message
+            : "Não foi possível cadastrar o projeto. Tente novamente.",
+        submitting: false,
+        fieldErrors: {},
+      });
+    }
+  }
+
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
+      {isViewer && <ReadOnlyNotice />}
+
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Novo projeto</h1>
         <p className="mt-1 text-sm text-ink/45">
@@ -238,7 +274,11 @@ export default function AddProject() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className={`${CARD_CLASS} p-6 sm:p-8`}>
-          <form noValidate className="flex flex-col gap-5">
+          <form
+            noValidate
+            className="flex flex-col gap-5"
+            onSubmit={handleSubmit}
+          >
             {formStatus.error && (
               <div
                 role="alert"
@@ -266,6 +306,8 @@ export default function AddProject() {
                 {...errorProps("title", fieldErrors.title)}
                 className={FIELD_CLASS}
                 value={project.title}
+                maxLength={255}
+                disabled={isLocked}
                 onChange={handleChange}
               />
               <FieldError id="title-error" errors={fieldErrors.title} />
@@ -280,9 +322,10 @@ export default function AddProject() {
                 id="description"
                 required
                 rows={5}
+                disabled={isLocked}
                 placeholder="Conte o que é o projeto, o problema e o resultado"
                 {...errorProps("description", fieldErrors.description)}
-                className="w-full resize-none rounded-3xl border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40"
+                className="w-full resize-none rounded-3xl border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45"
                 value={project.description}
                 onChange={handleChange}
               />
@@ -304,7 +347,7 @@ export default function AddProject() {
                   {...errorProps("categoryId", fieldErrors.categoryId)}
                   className={`${FIELD_CLASS} cursor-pointer`}
                   value={project.categoryId}
-                  disabled={categoriesState.status !== "done"}
+                  disabled={isLocked || categoriesState.status !== "done"}
                   onChange={handleChange}
                 >
                   <option value="" disabled>
@@ -325,7 +368,16 @@ export default function AddProject() {
                 </select>
                 <FieldError
                   id="categoryId-error"
-                  errors={fieldErrors.categoryId}
+                  errors={
+                    fieldErrors.categoryId ??
+                    (categoriesState.status === "error"
+                      ? [
+                          "Não foi possível carregar as categorias. Recarregue a página.",
+                        ]
+                      : categoriesState.status === "empty"
+                        ? ["Cadastre uma categoria antes de criar um projeto."]
+                        : undefined)
+                  }
                 />
               </div>
 
@@ -342,6 +394,7 @@ export default function AddProject() {
                   {...errorProps("platform", fieldErrors.platform)}
                   className={FIELD_CLASS}
                   value={project.platform}
+                  disabled={isLocked}
                   onChange={handleChange}
                 />
                 <FieldError id="platform-error" errors={fieldErrors.platform} />
@@ -356,7 +409,11 @@ export default function AddProject() {
                 id="tools"
                 {...errorProps("tools", fieldErrors.tools)}
                 placeholder="Digite e pressione Enter"
-                onChange={(tools) => setProject((prev) => ({ ...prev, tools }))}
+                onChange={(tools) => {
+                  setProject((prev) => ({ ...prev, tools }));
+                  clearErrors("tools");
+                }}
+                disabled={isLocked}
                 value={project.tools}
               />
               <FieldError id="tools-error" errors={fieldErrors.tools} />
@@ -377,6 +434,7 @@ export default function AddProject() {
                   className="sr-only"
                   {...errorProps("thumbnail", fieldErrors.thumbnail)}
                   onChange={handleThumbnail}
+                  disabled={isLocked}
                 />
               </Dropzone>
               <FieldError id="thumbnail-error" errors={fieldErrors.thumbnail} />
@@ -398,6 +456,7 @@ export default function AddProject() {
                   className="sr-only"
                   {...errorProps("images", fieldErrors.images)}
                   onChange={handleImages}
+                  disabled={isLocked}
                 />
               </Dropzone>
               <FieldError id="images-error" errors={fieldErrors.images} />
@@ -416,6 +475,7 @@ export default function AddProject() {
                     value={"true"}
                     className="sr-only"
                     checked={project.published}
+                    disabled={isLocked}
                     onChange={handlePublishedChange}
                   />
                   Publicar
@@ -428,6 +488,7 @@ export default function AddProject() {
                     value={"false"}
                     className="sr-only"
                     checked={!project.published}
+                    disabled={isLocked}
                     onChange={handlePublishedChange}
                   />
                   Manter como rascunho
@@ -438,7 +499,7 @@ export default function AddProject() {
             <div className="mt-2 border-t border-dashed border-ink/15 pt-6">
               <button
                 type="submit"
-                disabled={formStatus.submitting}
+                disabled={isLocked}
                 aria-busy={formStatus.submitting}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:bg-ink/50"
               >
@@ -478,6 +539,7 @@ export default function AddProject() {
                   <button
                     type="button"
                     aria-label="Remover imagem destaque"
+                    disabled={isLocked}
                     className={REMOVE_BUTTON_CLASS}
                     onClick={() =>
                       setProject((prev) => ({ ...prev, thumbnail: null }))
@@ -566,6 +628,7 @@ export default function AddProject() {
                         <button
                           type="button"
                           aria-label={`Remover ${img.name}`}
+                          disabled={isLocked}
                           className={`${REMOVE_BUTTON_CLASS} top-1.5 right-1.5 size-6`}
                           onClick={() => handleRemoveImage(img)}
                         >
