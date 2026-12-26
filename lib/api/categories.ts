@@ -12,3 +12,13 @@ export async function postCategories({ title }: PostCategory) {
     credentials: "include",
   });
 }
+
+export async function patchCategories(id: number, title: string) {
+  return apiFetch(`/categories/${id}`, {
+    method: "PATCH",
+    body: {
+      title,
+    },
+    credentials: "include",
+  });
+}
