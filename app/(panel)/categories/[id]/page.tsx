@@ -2,7 +2,7 @@
 
 import { AlertCircle, Loader2, Tags } from "lucide-react";
 import { useParams } from "next/navigation";
-import { EditCategoryForm } from "@/components/edit-category-form";
+import { EditCategoryForm } from "@/components/category/edit-category-form";
 import { useAuth } from "@/components/providers/auth-provider";
 import { ReadOnlyNotice } from "@/components/ui/read-only-notice";
 import { useCategories } from "@/lib/hooks/use-categories";
