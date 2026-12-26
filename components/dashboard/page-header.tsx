@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Bell, ChevronDown, FolderPlus, Plus, Tag } from "lucide-react";
 
 const CREATE_ITEMS = [
-  { label: "Novo projeto", href: "/projects/new", icon: FolderPlus },
-  { label: "Nova categoria", href: "/categories/new", icon: Tag },
+  { label: "Novo projeto", href: "/projects/add", icon: FolderPlus },
+  { label: "Nova categoria", href: "/categories/add", icon: Tag },
 ];
 
 export function PageHeader({ title }: { title: string }) {

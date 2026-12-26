@@ -16,6 +16,7 @@ export default function ToolsInput({
   value,
   onChange,
   max = 4,
+  disabled = false,
   ...props
 }: InputProps) {
   const [draft, setDraft] = useState("");
@@ -40,10 +41,10 @@ export default function ToolsInput({
         maxLength={15}
         {...props}
         value={draft}
-        disabled={value.length === max}
+        disabled={disabled || value.length >= max}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="w-full rounded-full border border-ink/10 bg-paper px-4 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/40"
+        className="w-full rounded-full border border-ink/10 bg-paper px-4 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/40"
       />
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2">
@@ -56,8 +57,9 @@ export default function ToolsInput({
               <button
                 type="button"
                 aria-label={`Remover ${tool}`}
+                disabled={disabled}
                 onClick={() => onChange(value.filter((t) => t !== tool))}
-                className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-ink/45 transition-colors hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger focus-visible:outline-none"
+                className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-ink/45 transition-colors hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
               >
                 <X aria-hidden className="size-3.5" />
               </button>
