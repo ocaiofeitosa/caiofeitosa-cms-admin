@@ -1,5 +1,5 @@
 import type { UploadSignature } from "../types/uploads";
-import { apiFetch } from "./client";
+import { ApiError, apiFetch } from "./client";
 
 export async function getUploadSignature() {
   return apiFetch<UploadSignature>("/upload/sign", {
@@ -18,20 +18,22 @@ export async function uploadFile(file: File): Promise<string> {
   formData.append("signature", signature);
   formData.append("timestamp", timestamp.toString());
 
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-    {
-      method: "POST",
-      body: formData,
-    },
-  );
-  const data = (await response.json()) as {
-    secure_url: string;
-    error?: {
-      message: "Falha no upload";
-    };
-  };
-  console.log(data);
-  if (!response.ok) throw new Error(data.error?.message);
+  const uploadError = `Não foi possível enviar a imagem "${file.name}". Tente novamente.`;
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
+  } catch {
+    throw new ApiError(0, uploadError);
+  }
+  if (!response.ok) throw new ApiError(response.status, uploadError);
+
+  const data = (await response.json()) as { secure_url: string };
   return data.secure_url;
 }
