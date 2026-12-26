@@ -13,8 +13,9 @@ export async function postProjects({
   images,
   platform,
   tools,
+  published,
 }: PostProject) {
-  return apiFetch<PostProject>("/projects", {
+  return apiFetch<PostProject>("/admin/projects", {
     method: "POST",
     body: {
       title,
@@ -24,6 +25,7 @@ export async function postProjects({
       images,
       platform,
       tools,
+      published,
     },
     credentials: "include",
   });
