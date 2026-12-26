@@ -26,4 +26,5 @@ export interface PostProject {
   images: string[];
   platform: string;
   tools: string[];
+  published: boolean
 }

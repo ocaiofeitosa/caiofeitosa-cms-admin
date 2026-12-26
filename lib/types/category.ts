@@ -16,3 +16,7 @@ export interface Category {
   title: string;
   slug: string;
 }
+
+export interface PostCategory {
+  title: string;
+}
