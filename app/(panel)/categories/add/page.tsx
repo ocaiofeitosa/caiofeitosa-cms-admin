@@ -122,7 +122,7 @@ export default function AddCategory() {
                 className="w-full rounded-full border border-ink/10 bg-paper px-5 py-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/25 focus-visible:border-ink/40 aria-invalid:border-danger/40 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink/45"
                 value={title}
                 onChange={handleChange}
-                disabled={formStatus.submitting}
+                disabled={formStatus.submitting || isViewer}
               />
               <FieldError
                 id="title-error"
