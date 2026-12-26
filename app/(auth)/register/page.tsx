@@ -6,7 +6,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { RegisterSchema } from "@/lib/schema/schema";
+import { RegisterSchema } from "@/lib/schema/users.schema";
 import { z } from "zod";
 
 type UserRegister = {
