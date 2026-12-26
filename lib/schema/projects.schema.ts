@@ -10,6 +10,14 @@ export const ImageFileSchema = z
   })
   .max(MAX_IMAGE_SIZE_BYTES, { error: "O tamanho máximo do arquivo é de 5MB" });
 
+/** Imagem do formulário: URL já salva no projeto ou arquivo novo ainda não enviado. */
+export const ImageValueSchema = z.union(
+  [z.url({ error: "A URL da imagem é inválida" }), ImageFileSchema],
+  { error: "Esse campo é obrigatório" },
+);
+
+export type ImageValue = z.infer<typeof ImageValueSchema>;
+
 export const ProjectFormSchema = z.object({
   title: z
     .string()
@@ -26,14 +34,17 @@ export const ProjectFormSchema = z.object({
     .string({ error: "O campo de categoria é obrigatório" })
     .trim()
     .min(1, { error: "Selecione uma categoria" }),
-  platform: z.string().min(1, { error: "O campo de plataforma é obrigatório" }),
+  platform: z
+    .string()
+    .trim()
+    .min(2, { error: "A plataforma deve conter pelo menos 2 caracteres" }),
   tools: z
     .string()
     .trim()
     .array()
     .min(1, { error: "Insira pelo menos uma ferramenta" }),
-  thumbnail: ImageFileSchema,
-  images: ImageFileSchema.array()
+  thumbnail: ImageValueSchema,
+  images: ImageValueSchema.array()
     .min(1, { error: "Envie pelo menos uma imagem adicional" })
     .max(5, {
       error: "Por favor, envie no máximo 5 imagens",
