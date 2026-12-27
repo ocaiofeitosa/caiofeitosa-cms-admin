@@ -43,5 +43,24 @@ export function useCategories() {
     return () => abortController.abort();
   }, []);
 
-  return state;
+  function removeCategory(id: number) {
+    setState((prev) => {
+      if (prev.status !== "done") return prev;
+
+      const categories = prev.categories.filter(
+        (category) => category.id !== id,
+      );
+
+      if (categories.length < 1) {
+        return {
+          status: "empty",
+          message: "Não há categorias a serem exibidas!",
+        };
+      }
+
+      return { status: "done", categories };
+    });
+  }
+
+  return { ...state, removeCategory };
 }
