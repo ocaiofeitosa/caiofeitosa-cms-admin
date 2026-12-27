@@ -66,3 +66,10 @@ export async function patchProject(
     credentials: "include",
   });
 }
+
+export async function deleteProject(id: number) {
+  return apiFetch(`/projects/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+}
