@@ -22,3 +22,10 @@ export async function patchCategories(id: number, title: string) {
     credentials: "include",
   });
 }
+
+export async function deleteCategory(id: number) {
+  return apiFetch(`/categories/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+}
