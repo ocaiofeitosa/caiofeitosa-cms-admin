@@ -1,57 +1,71 @@
+import { ImageOff } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import {
-  RECENT_PROJECTS,
-  STATUS_LABEL,
-  type ProjectStatus,
-} from "@/lib/mock-data";
+import type { Project } from "@/lib/types/projects";
 
-const STATUS_STYLE: Record<ProjectStatus, string> = {
-  published: "border-emerald-200 bg-emerald-50 text-emerald-600",
-  draft: "border-ink/15 bg-surface text-ink/55",
-  archived: "border-rose-200 bg-rose-50 text-rose-500",
-};
+const LIMIT = 5;
 
-export function RecentProjects() {
+/** Espera os projetos na ordem da API: do mais recente para o mais antigo. */
+export function RecentProjects({ projects }: { projects: Project[] }) {
   return (
-    <Card title="Projetos recentes">
-      <ul className="flex flex-col gap-1">
-        {RECENT_PROJECTS.map((p) => (
-          <li key={p.id}>
-            <Link
-              href={`/projects/${p.id}`}
-              className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-ink/[0.04]"
-            >
-              <span
-                aria-hidden
-                className={`size-11 shrink-0 rounded-xl bg-gradient-to-br ${p.gradient}`}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {p.title}
+    <Card
+      title="Projetos recentes"
+      action={
+        <Link
+          href="/projects"
+          className="rounded-md text-xs font-medium text-ink/55 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          Ver todos
+        </Link>
+      }
+    >
+      {projects.length < 1 ? (
+        <p className="py-6 text-center text-sm text-ink/55">
+          Nenhum projeto cadastrado.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {projects.slice(0, LIMIT).map((project) => (
+            <li key={project.id}>
+              <Link
+                href={`/projects/${project.id}`}
+                className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-ink/4 focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                {project.thumbnail ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={project.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    className="size-11 shrink-0 rounded-xl bg-surface object-cover"
+                  />
+                ) : (
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface text-ink/25">
+                    <ImageOff size={18} strokeWidth={1.5} />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {project.title}
+                  </span>
+                  <span className="block truncate text-xs text-ink/45">
+                    {project.category?.title}
+                  </span>
                 </span>
-                <span className="block text-xs text-ink/45">{p.category}</span>
-              </span>
-              <span className="flex flex-col items-end gap-1">
-                <span className="text-sm font-semibold tabular-nums">
-                  {p.views.toLocaleString("pt-BR")}
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink/4 px-2.5 py-1 text-[11px] font-medium text-ink/70">
+                  <span
+                    aria-hidden
+                    className={`size-1.5 rounded-full ${
+                      project.published ? "bg-emerald-500" : "bg-ink/30"
+                    }`}
+                  />
+                  {project.published ? "Publicado" : "Rascunho"}
                 </span>
-                <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${STATUS_STYLE[p.status]}`}
-                >
-                  {STATUS_LABEL[p.status]}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link
-        href="/projects"
-        className="mt-3 block rounded-full border border-ink/10 py-2.5 text-center text-sm font-medium text-ink/70 transition-colors hover:border-ink/25 hover:text-ink"
-      >
-        Todos os projetos
-      </Link>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
