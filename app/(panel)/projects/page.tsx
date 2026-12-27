@@ -1,8 +1,17 @@
 "use client";
 
-import { getProjects } from "@/lib/api/projects";
+import { useAuth } from "@/components/providers/auth-provider";
+import { ReadOnlyNotice } from "@/components/ui/read-only-notice";
+import { deleteProject, getProjects } from "@/lib/api/projects";
 import type { Project } from "@/lib/types/projects";
-import { AlertCircle, FolderOpen, ImageOff, Loader2, Plus } from "lucide-react";
+import {
+  AlertCircle,
+  FolderOpen,
+  ImageOff,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -20,6 +29,49 @@ export default function Projects() {
     status: "loading",
     message: "Carregando projetos...",
   });
+
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { state: authState } = useAuth();
+  const isViewer =
+    authState.status === "authenticated" && authState.user.role === "VIEWER";
+
+  async function handleDelete({ id, title }: Project) {
+    if (isViewer || deletingId !== null) return;
+    if (
+      !window.confirm(
+        `Deletar o projeto "${title}"? Essa ação não pode ser desfeita.`,
+      )
+    )
+      return;
+
+    setDeleteError(null);
+    setDeletingId(id);
+    try {
+      await deleteProject(id);
+
+      setState((prev) => {
+        if (prev.status !== "done") return prev;
+
+        const projects = prev.projects.filter((project) => project.id !== id);
+
+        if (projects.length < 1) {
+          return {
+            status: "empty",
+            message: "Não há projetos a serem exibidos!",
+          };
+        }
+
+        return { status: "done", projects };
+      });
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "Erro ao deletar o projeto",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -49,6 +101,8 @@ export default function Projects() {
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
+      {isViewer && <ReadOnlyNotice />}
+
       <header className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Projetos</h1>
@@ -96,6 +150,20 @@ export default function Projects() {
         </div>
       )}
 
+      {deleteError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
+        >
+          <AlertCircle
+            size={18}
+            strokeWidth={1.75}
+            className="mt-px shrink-0"
+          />
+          <span>{deleteError}</span>
+        </div>
+      )}
+
       {state.status === "empty" && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-ink/15 bg-surface px-6 py-16 text-center">
           <span className="grid size-10 place-items-center rounded-full bg-paper text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
@@ -109,11 +177,11 @@ export default function Projects() {
         <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {state.projects.map((project) => (
             <li key={project.id}>
-              <Link
-                href={`/projects/${project.id}`}
-                className="group block h-full rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <article className="flex h-full flex-col overflow-hidden rounded-[28px] bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)] transition-shadow group-hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.18)]">
+              <article className="flex h-full flex-col overflow-hidden rounded-[28px] bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.18)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="flex flex-1 flex-col outline-none"
+                >
                   <div className="relative aspect-16/10 max-h-52 w-full shrink-0 bg-surface">
                     {project.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -139,7 +207,7 @@ export default function Projects() {
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col gap-3 p-5">
+                  <div className="flex flex-1 flex-col gap-3 px-5 pt-5 pb-3">
                     <div className="flex flex-col gap-1.5">
                       <h3 className="text-lg font-semibold tracking-tight wrap-break-word">
                         {project.title}
@@ -172,8 +240,25 @@ export default function Projects() {
                       </ul>
                     )}
                   </div>
-                </article>
-              </Link>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(project)}
+                  disabled={isViewer || deletingId !== null}
+                  className="mr-5 mb-5 inline-flex cursor-pointer items-center gap-1.5 self-end rounded-full border border-danger/25 px-3.5 py-1.5 text-xs font-medium text-danger transition hover:bg-danger-soft active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {deletingId === project.id ? (
+                    <Loader2
+                      size={14}
+                      strokeWidth={1.75}
+                      className="animate-spin"
+                    />
+                  ) : (
+                    <Trash2 size={14} strokeWidth={1.75} />
+                  )}
+                  {deletingId === project.id ? "Deletando..." : "Deletar"}
+                </button>
+              </article>
             </li>
           ))}
         </ul>
