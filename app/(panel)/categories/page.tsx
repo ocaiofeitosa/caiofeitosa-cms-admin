@@ -1,14 +1,49 @@
 "use client";
 
+import { useAuth } from "@/components/providers/auth-provider";
+import { ReadOnlyNotice } from "@/components/ui/read-only-notice";
+import { deleteCategory } from "@/lib/api/categories";
 import { useCategories } from "@/lib/hooks/use-categories";
-import { AlertCircle, Loader2, Plus, Tags } from "lucide-react";
+import type { Category } from "@/lib/types/category";
+import { AlertCircle, Loader2, Plus, Tags, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 export default function Categories() {
   const state = useCategories();
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { state: authState } = useAuth();
+  const isViewer =
+    authState.status === "authenticated" && authState.user.role === "VIEWER";
+
+  async function handleDelete({ id, title }: Category) {
+    if (isViewer || deletingId !== null) return;
+    if (
+      !window.confirm(
+        `Deletar a categoria "${title}"? Essa ação não pode ser desfeita.`,
+      )
+    )
+      return;
+
+    setDeleteError(null);
+    setDeletingId(id);
+    try {
+      await deleteCategory(id);
+      state.removeCategory(id);
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error ? error.message : "Erro ao deletar a categoria",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-8">
+      {isViewer && <ReadOnlyNotice />}
+
       <header className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Categorias</h1>
@@ -56,6 +91,20 @@ export default function Categories() {
         </div>
       )}
 
+      {deleteError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
+        >
+          <AlertCircle
+            size={18}
+            strokeWidth={1.75}
+            className="mt-px shrink-0"
+          />
+          <span>{deleteError}</span>
+        </div>
+      )}
+
       {state.status === "empty" && (
         <div className="flex flex-col items-center justify-center gap-3 rounded-[28px] border border-dashed border-ink/15 bg-surface px-6 py-16 text-center">
           <span className="grid size-10 place-items-center rounded-full bg-paper text-ink/60 shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
@@ -71,11 +120,11 @@ export default function Categories() {
             const count = category._count.projects;
             return (
               <li key={category.id}>
-                <Link
-                  href={`/categories/${category.id}`}
-                  className="group block h-full rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  <article className="flex h-full flex-col justify-between gap-6 rounded-[28px] bg-paper p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)] transition-shadow group-hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.18)]">
+                <article className="flex h-full flex-col overflow-hidden rounded-[28px] bg-paper shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.18)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ink">
+                  <Link
+                    href={`/categories/${category.id}`}
+                    className="flex flex-1 flex-col justify-between gap-6 px-5 pt-5 pb-3 outline-none"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-ink/60">
                         <Tags size={18} strokeWidth={1.75} />
@@ -99,8 +148,25 @@ export default function Categories() {
                         /{category.slug}
                       </p>
                     </div>
-                  </article>
-                </Link>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(category)}
+                    disabled={isViewer || deletingId !== null}
+                    className="mr-5 mb-5 inline-flex cursor-pointer items-center gap-1.5 self-end rounded-full border border-danger/25 px-3.5 py-1.5 text-xs font-medium text-danger transition hover:bg-danger-soft active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    {deletingId === category.id ? (
+                      <Loader2
+                        size={14}
+                        strokeWidth={1.75}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <Trash2 size={14} strokeWidth={1.75} />
+                    )}
+                    {deletingId === category.id ? "Deletando..." : "Deletar"}
+                  </button>
+                </article>
               </li>
             );
           })}
